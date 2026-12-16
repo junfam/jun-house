@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>연준이네 가족의 첫 집 준비 | 장위 푸르지오 마크원 59A 9층</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+    body {
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FAF8F5;
+      color: #1F2937;
+    }
+    @media (max-width: 640px) {
+      input[type="number"],
+      input[type="text"] {
+        font-size: 16px !important;
+      }
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .card-shadow {
+      box-shadow: 0 2px 14px rgba(0, 81, 81, 0.05);
+    }
+  </style>
+</head>
+<body class="min-h-screen overflow-x-hidden antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-stone-200">
+      <h3 class="text-lg font-bold text-stone-900">초기 설정으로 되돌릴까요?</h3>
+      <p class="mt-2 text-sm text-stone-600 leading-relaxed">
+        입력하신 월별 저축 내역, 옵션 잔금, 외부 자금, 납부 상태, 보유 현금이 모두 초기값(59A 9층, 보유 현금 1억 2,000만원, 중도금 1차 완료, 중도금 3~6차 대출 40%, 잔금 30% 주담대, 옵션 잔금 1,000만원)으로 초기화됩니다.
+      </p>
+      <div class="mt-5 flex justify-end gap-2.5">
+        <button id="cancel-reset-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 transition">취소</button>
+        <button id="confirm-reset-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">초기화하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- System Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-stone-200 space-y-5">
+      <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+        <div>
+          <h2 class="text-lg font-bold text-stone-900">시스템 설정</h2>
+          <p class="text-xs text-stone-500 mt-0.5">가족 클라우드 동기화, 초대 링크 공유 및 데이터 백업/초기화를 관리합니다.</p>
+        </div>
+        <button id="close-settings-btn" type="button" aria-label="설정 닫기" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100 hover:text-stone-800 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- 1) 화면 · 가족 메모 -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-3.5">
+        <div>
+          <h3 class="text-sm font-bold text-stone-900">화면 · 가족 메모</h3>
+          <p class="text-xs text-stone-500 mt-0.5">헤더 문구, 가족 다짐 메모 및 금액 표시 단위를 설정합니다.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="site-title-input" class="block text-xs font-semibold text-stone-700 mb-1">사이트 이름</label>
+            <input id="site-title-input" type="text" placeholder="연준이네 가족의 첫 집 준비" class="w-full min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-white border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+          </div>
+          <div>
+            <label for="site-subtitle-input" class="block text-xs font-semibold text-stone-700 mb-1">사이트 부제목</label>
+            <input id="site-subtitle-input" type="text" placeholder="장위 푸르지오 마크원 59A 9층 · 분양가 14억 2,540만원" class="w-full min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-white border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+          </div>
+        </div>
+        <div>
+          <label for="family-note-input" class="block text-xs font-semibold text-stone-700 mb-1">가족 한마디 / 다짐 메모 (선택)</label>
+          <input id="family-note-input" type="text" placeholder="예: 매달 25일 적금 이체하기!" class="w-full min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-white border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+        </div>
+        <div class="pt-1 space-y-2">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <span class="block text-xs font-semibold text-stone-700">주제목 배경 사진</span>
+              <span class="text-[11px] text-stone-400">자동 압축(~100KB) 후 가족 기기에도 함께 동기화됩니다.</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="header-bg-input" class="min-h-[44px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold bg-white border border-stone-200 hover:bg-stone-100 text-[#005151] transition cursor-pointer inline-flex items-center">
+                사진 선택
+                <input id="header-bg-input" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="clear-header-bg-btn" type="button" class="hidden min-h-[44px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">배경 사진 지우기</button>
+            </div>
+          </div>
+          <div id="header-bg-preview-wrap" class="hidden flex items-center gap-3 bg-white border border-stone-200 rounded-xl p-2">
+            <img id="header-bg-preview" src="" alt="배경 사진 미리보기" class="h-12 w-24 rounded-lg object-cover border border-stone-200 shrink-0" />
+            <span class="text-xs text-stone-500">적용됨 (어두운 그라데이션 오버레이로 글자 가독성 유지)</span>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
+          <span class="text-xs font-semibold text-stone-700">금액 표시 방식</span>
+          <div class="inline-flex rounded-xl bg-white border border-stone-200 p-1 text-xs" id="display-format-toggle">
+            <button type="button" data-fmt="compact" class="min-h-[40px] sm:min-h-0 px-3 py-1.5 sm:py-1 rounded-lg font-semibold transition cursor-pointer">억/만원 요약</button>
+            <button type="button" data-fmt="exact" class="min-h-[40px] sm:min-h-0 px-3 py-1.5 sm:py-1 rounded-lg font-semibold transition cursor-pointer">정확한 원 단위</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2) 목표 · 일정 기준 -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-3.5">
+        <div>
+          <h3 class="text-sm font-bold text-stone-900">목표 · 일정 기준</h3>
+          <p class="text-xs text-stone-500 mt-0.5">기본 월 저축 목표액과 잔금(입주) 예정월을 조정하면 D-Day와 권장 저축액이 재계산됩니다.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="default-monthly-target-input" class="block text-xs font-semibold text-stone-700 mb-1">기본 월 저축 목표액 (원)</label>
+            <div class="flex items-center gap-1.5">
+              <input id="default-monthly-target-input" type="number" step="500000" min="0" class="w-full min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-white border border-stone-200 rounded-xl px-3 py-2 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+              <button id="apply-default-target-modal-btn" type="button" class="min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold bg-[#005151] hover:bg-teal-900 text-white transition whitespace-nowrap cursor-pointer">전체 적용</button>
+            </div>
+          </div>
+          <div>
+            <label for="balance-month-input" class="block text-xs font-semibold text-stone-700 mb-1">잔금(입주) 예정월</label>
+            <input id="balance-month-input" type="month" min="2027-01" max="2035-12" class="w-full min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-white border border-stone-200 rounded-xl px-3 py-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 3) 가족 동기화 -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-stone-900">가족 동기화 (무료 Supabase)</h3>
+            <p class="text-xs text-stone-500 mt-0.5">Project URL, Anon Key, 가족 공유 ID를 연결하면 기기 간 실시간 동기화됩니다.</p>
+          </div>
+          <span id="sync-detail-msg" class="text-xs font-medium text-stone-500">미연결 (브라우저 로컬 저장 중)</span>
+        </div>
+        <div class="flex items-center justify-between bg-white border border-stone-200 rounded-xl px-3.5 py-2.5">
+          <div>
+            <div class="text-xs font-semibold text-stone-800">실시간 동기화 (Realtime)</div>
+            <div class="text-[11px] text-stone-400">켜두면 가족이 수정한 내역이 즉시 자동 반영됩니다.</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="realtime-toggle" type="checkbox" class="sr-only peer" checked />
+            <div class="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#005151]"></div>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="sb-url-input" class="block text-xs font-semibold text-stone-700 mb-1">Supabase Project URL</label>
+            <input id="sb-url-input" type="text" placeholder="https://xxxx.supabase.co" class="w-full min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-white border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+          </div>
+          <div>
+            <label for="sb-key-input" class="block text-xs font-semibold text-stone-700 mb-1">Anon Key (Public)</label>
+            <input id="sb-key-input" type="text" placeholder="eyJhbGciOi..." class="w-full min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-white border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+          </div>
+          <div>
+            <label for="sb-family-input" class="block text-xs font-semibold text-stone-700 mb-1">가족 공유 ID</label>
+            <input id="sb-family-input" type="text" placeholder="yeonjun-home" class="w-full min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-white border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="save-sync-config-btn" type="button" class="min-h-[44px] sm:min-h-0 px-4 py-2 sm:py-1.5 rounded-xl text-xs font-semibold bg-[#005151] hover:bg-teal-900 text-white transition cursor-pointer">연결 및 동기화 시작</button>
+          <button id="modal-sync-now-btn" type="button" class="hidden min-h-[44px] sm:min-h-0 px-4 py-2 sm:py-1.5 rounded-xl text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-[#005151] border border-teal-200 transition cursor-pointer">지금 동기화</button>
+          <button id="disconnect-sync-btn" type="button" class="min-h-[44px] sm:min-h-0 px-4 py-2 sm:py-1.5 rounded-xl text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 transition cursor-pointer">연결 해제</button>
+        </div>
+
+        <!-- One-Click Family Invite Link -->
+        <div class="pt-3 border-t border-stone-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div>
+            <div class="text-xs font-bold text-stone-800">가족 초대 링크 공유</div>
+            <div class="text-[11px] text-stone-500">링크를 카톡/문자로 보내면 가족 폰에서 열자마자 자동 연결됩니다.</div>
+          </div>
+          <button id="copy-invite-link-btn" type="button" class="min-h-[44px] sm:min-h-0 px-4 py-2 sm:py-1.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition shrink-0 cursor-pointer">가족 초대 링크 복사</button>
+        </div>
+
+        <!-- SQL Snippet -->
+        <div class="pt-3 border-t border-stone-200/80">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs font-semibold text-stone-700">Supabase SQL Editor 1회 설정 스크립트</span>
+            <button id="copy-sql-btn" type="button" class="min-h-[44px] sm:min-h-0 px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold bg-white border border-stone-200 hover:bg-stone-100 text-[#005151] transition cursor-pointer">SQL 복사</button>
+          </div>
+          <pre id="sb-sql-snippet" class="text-[11px] leading-relaxed bg-stone-900 text-stone-100 rounded-xl p-3 overflow-x-auto select-all">create table if not exists family_tracker_state (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table family_tracker_state enable row level security;
+create policy "Allow anon read write" on family_tracker_state
+  for all using (true) with check (true);
+alter publication supabase_realtime add table family_tracker_state;</pre>
+        </div>
+      </div>
+
+      <!-- 2) Backup & Reset Section -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-3">
+        <div>
+          <h3 class="text-sm font-bold text-stone-900">데이터 백업</h3>
+          <p class="text-xs text-stone-500 mt-0.5">현재 입력된 모든 데이터를 JSON 파일로 백업하거나 초기 상태로 되돌립니다.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="export-json-btn" type="button" class="min-h-[44px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 transition cursor-pointer">JSON 내보내기</button>
+          <label for="import-json-input" class="min-h-[44px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 transition cursor-pointer inline-flex items-center">
+            JSON 불러오기
+            <input id="import-json-input" type="file" accept="application/json,.json" class="hidden" />
+          </label>
+          <button id="open-reset-btn" type="button" class="min-h-[44px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">데이터 초기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calm Header with Sync Status & Settings Gear -->
+  <header id="main-header" class="bg-[#005151] text-white transition-all duration-300">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <h1 id="header-site-title" class="text-lg sm:text-2xl font-bold tracking-tight truncate">연준이네 가족의 첫 집 준비</h1>
+        <p id="header-site-subtitle" class="mt-0.5 text-xs sm:text-sm text-teal-100/85 truncate">장위 푸르지오 마크원 59A 9층 · 분양가 14억 2,540만원</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="sync-status-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-teal-50">로컬 전용</span>
+        <button id="sync-now-btn" type="button" class="hidden min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 text-white transition cursor-pointer">지금 동기화</button>
+        <button id="open-settings-btn" type="button" aria-label="시스템 설정 열기" title="시스템 설정" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 text-white transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Optional Family Motto / Reminder Banner -->
+  <div id="family-note-banner" class="hidden bg-amber-50/90 border-b border-amber-200/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-amber-900">
+      <span class="shrink-0">🏡</span>
+      <span id="family-note-banner-text" class="truncate"></span>
+    </div>
+  </div>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-7">
+
+    <!-- Page-wide Top Save Action Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white/85 backdrop-blur-xs rounded-2xl px-4 py-3 border border-stone-200/80 card-shadow">
+      <div class="flex items-center gap-2 text-xs text-stone-500 min-w-0">
+        <span class="inline-block w-2 h-2 rounded-full bg-teal-500 shrink-0"></span>
+        <span class="truncate">금액 입력은 자동 저장 · 탭 및 납부 상태 변경은 <strong class="text-stone-700">저장</strong> 버튼으로 반영됩니다.</span>
+      </div>
+      <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+        <span id="input-save-status" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 tabular-nums">로컬 자동 저장</span>
+        <button id="quick-db-save-btn" type="button" class="min-h-[44px] sm:min-h-[38px] px-5 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-md shadow-emerald-600/25 ring-2 ring-emerald-500/20 transition inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          <span>저장</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 1. Overall Cash Readiness Summary Card (Top-most, Constant) -->
+    <section aria-label="전체 현금 목표 대비 준비율" class="bg-white rounded-3xl p-4 sm:p-6 border border-stone-200/80 card-shadow">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm mb-2.5">
+        <span class="font-bold text-stone-800">전체 현금 목표 대비 준비율 <span class="text-stone-400 font-normal text-xs">(기납부 + 보유자금 + 월 저축 누적)</span></span>
+        <span class="text-base sm:text-lg font-bold text-[#005151] tabular-nums" id="overall-progress-label">40%</span>
+      </div>
+      <div class="w-full h-3 bg-stone-100 rounded-full overflow-hidden flex">
+        <div id="bar-paid" class="bg-[#005151] h-full transition-all duration-300"></div>
+        <div id="bar-cash" class="bg-teal-400 h-full transition-all duration-300"></div>
+        <div id="bar-saved" class="bg-amber-400 h-full transition-all duration-300"></div>
+      </div>
+      <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-stone-500">
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#005151]"></span>기납부 <strong id="legend-paid" class="text-stone-700 tabular-nums">2억 8,508만원</strong></span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-teal-400"></span>보유자금 <strong id="legend-cash" class="text-stone-700 tabular-nums">1억 2,000만원</strong></span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>월별저축 <strong id="legend-saved" class="text-stone-700 tabular-nums">0원</strong></span>
+        <span class="sm:ml-auto text-stone-500">앞으로 총 필요 현금: <strong id="legend-remaining-cash" class="text-stone-800 tabular-nums">7억 2,270만원</strong></span>
+      </div>
+    </section>
+
+    <!-- 2. Unified Portlet: Selected Milestone Summary + Sequential Waterfall Cards -->
+    <section aria-label="선택 목표 및 납부일별 순차 충당 현황" class="bg-white rounded-3xl p-4 sm:p-7 border border-stone-200/80 card-shadow space-y-6">
+      <!-- Unified Portlet Header with Milestone Selector in Top-Right -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-5 border-b border-stone-100">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base sm:text-lg font-bold text-stone-900">납부일별 순차 충당 현황</h2>
+            <span class="text-xs font-bold tracking-wider text-[#005151] bg-teal-50 px-3 py-1 rounded-full" id="hero-focus-badge">선택 목표: 중도금 2차 (자납)</span>
+          </div>
+          <div class="text-xs text-stone-500 tabular-nums" id="hero-focus-date">2027-08-19 (8개월 남음)</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 lg:justify-end" id="milestone-focus-pills"></div>
+      </div>
+
+      <!-- Two Primary Questions Answered Immediately -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+        <div class="space-y-1.5">
+          <div class="text-sm font-medium text-stone-500" id="hero-gap-label">결국 앞으로 더 모아야 할 남은 금액</div>
+          <div class="text-3xl sm:text-4xl font-bold text-stone-900 tracking-tight tabular-nums" id="hero-gap-amount">2,254만원</div>
+          <div class="text-xs sm:text-sm text-stone-500 tabular-nums" id="hero-gap-detail">
+            목표 1억 4,254만원 중 1억 2,000만원 순차 충당 (전체 잔여 부족분 6억 270만원)
+          </div>
+        </div>
+
+        <div class="space-y-1.5 md:border-l md:border-stone-100 md:pl-8">
+          <div class="text-sm font-medium text-stone-500">기한 내 완납을 위한 월 권장 저축액</div>
+          <div class="flex items-baseline gap-2.5">
+            <span class="text-3xl sm:text-4xl font-bold text-[#005151] tracking-tight tabular-nums" id="hero-monthly-amount">약 282만원</span>
+            <span class="text-base font-semibold text-stone-500">/ 월</span>
+          </div>
+          <div class="text-xs sm:text-sm text-stone-500 tabular-nums" id="hero-monthly-detail">
+            순차 충당률 84.2% · 가용 자금 1억 2,000만원 기준
+          </div>
+        </div>
+      </div>
+
+      <!-- Sequential Waterfall Milestone Detail (Single Full-Width Card) -->
+      <div class="pt-5 border-t border-stone-100">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold text-stone-600">순차 충당 마일스톤 상세</span>
+          <span class="text-xs text-stone-400">우측 상단 버튼으로 목표를 전환할 수 있습니다</span>
+        </div>
+        <div id="waterfall-cards" class="w-full"></div>
+      </div>
+    </section>
+
+    <!-- 3. Unified Control Panel ("자금 · 조건 입력") -->
+    <section class="bg-white rounded-3xl p-4 sm:p-7 border border-stone-200/80 card-shadow space-y-6" aria-label="자금 및 조건 입력">
+      <div class="pb-4 border-b border-stone-100">
+        <h2 class="text-lg font-bold text-stone-900">자금 · 조건 입력</h2>
+        <p class="text-xs text-stone-500 mt-0.5">보유 자금, 잔금일 조건 및 월별 저축 기록을 입력하면 위 목표 요약에 즉시 반영됩니다.</p>
+      </div>
+
+      <!-- 3 Core Financial Inputs in One Clean Row -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Input 1: Current Cash -->
+        <div class="p-4 rounded-2xl bg-teal-50/40 border border-teal-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <label for="current-cash-input" class="text-xs font-bold text-[#005151]">현재 보유 자금</label>
+              <span id="kpi-cash-readable" class="text-xs font-bold text-[#005151] tabular-nums">1억 2,000만원</span>
+            </div>
+            <div class="mt-2 flex items-center gap-1.5">
+              <input id="current-cash-input" type="number" step="1000000" min="0" class="w-full min-h-[44px] text-base font-bold text-stone-900 bg-white border border-teal-200 rounded-xl px-3 py-2 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+              <span class="text-xs text-stone-500 shrink-0">원</span>
+            </div>
+          </div>
+          <div class="mt-2.5 grid grid-cols-4 gap-1.5">
+            <button type="button" data-cash-delta="1000000" class="cash-delta-btn min-h-[44px] sm:min-h-0 px-2 py-1.5 sm:py-1 text-xs sm:text-[11px] font-medium rounded-lg bg-white border border-teal-200 text-[#005151] hover:bg-teal-50 transition cursor-pointer">+100만</button>
+            <button type="button" data-cash-delta="5000000" class="cash-delta-btn min-h-[44px] sm:min-h-0 px-2 py-1.5 sm:py-1 text-xs sm:text-[11px] font-medium rounded-lg bg-white border border-teal-200 text-[#005151] hover:bg-teal-50 transition cursor-pointer">+500만</button>
+            <button type="button" data-cash-delta="10000000" class="cash-delta-btn min-h-[44px] sm:min-h-0 px-2 py-1.5 sm:py-1 text-xs sm:text-[11px] font-medium rounded-lg bg-white border border-teal-200 text-[#005151] hover:bg-teal-50 transition cursor-pointer">+1,000만</button>
+            <button type="button" data-cash-delta="-1000000" class="cash-delta-btn min-h-[44px] sm:min-h-0 px-2 py-1.5 sm:py-1 text-xs sm:text-[11px] font-medium rounded-lg bg-stone-100 text-stone-600 hover:bg-stone-200 transition cursor-pointer">-100만</button>
+          </div>
+        </div>
+
+        <!-- Input 2: Option Balance -->
+        <div class="p-4 rounded-2xl bg-stone-50/70 border border-stone-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <label for="option-balance-input" class="text-xs font-bold text-stone-700">잔금일 옵션 잔금</label>
+              <span id="option-balance-readable" class="text-xs font-bold text-[#005151] tabular-nums">1,000만원</span>
+            </div>
+            <div class="mt-2 flex items-center gap-1.5">
+              <input id="option-balance-input" type="number" step="1000000" min="0" class="w-full min-h-[44px] text-base font-bold text-stone-900 bg-white border border-stone-200 rounded-xl px-3 py-2 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+              <span class="text-xs text-stone-500 shrink-0">원</span>
+            </div>
+          </div>
+          <p class="mt-2.5 text-[11px] text-stone-400">입주 시 납부할 유상옵션 잔금 (목표액에 합산)</p>
+        </div>
+
+        <!-- Input 3: External Funding -->
+        <div class="p-4 rounded-2xl bg-stone-50/70 border border-stone-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <label for="external-funding-input" class="text-xs font-bold text-stone-700">잔금일 외부 자금 · 차입</label>
+              <span id="external-funding-readable" class="text-xs font-bold text-[#005151] tabular-nums">0원</span>
+            </div>
+            <div class="mt-2 flex items-center gap-1.5">
+              <input id="external-funding-input" type="number" step="1000000" min="0" class="w-full text-base font-bold text-stone-900 bg-white border border-stone-200 rounded-xl px-3 py-2 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+              <span class="text-xs text-stone-500 shrink-0">원</span>
+            </div>
+          </div>
+          <p class="mt-2.5 text-[11px] text-stone-400">가족 차입·신용대출 등 (잔금일 필요액에서 차감)</p>
+        </div>
+      </div>
+
+      <!-- Monthly Savings Record inside the Same Unified Panel -->
+      <div class="pt-4 border-t border-stone-100">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-stone-800">월별 가족 저축 기록 (2026.12 ~ 2030.09)</h3>
+            <p class="text-xs text-stone-400">매달 실제 저축한 금액을 입력하면 가용 자금에 즉시 합산됩니다.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="bulk-target-input" class="text-xs text-stone-600 whitespace-nowrap">월 목표 일괄:</label>
+            <input id="bulk-target-input" type="number" step="500000" min="0" class="w-32 sm:w-28 min-h-[44px] sm:min-h-0 text-base sm:text-xs font-semibold bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-[#005151]" />
+            <button id="apply-bulk-target-btn" type="button" class="min-h-[44px] sm:min-h-0 px-3.5 sm:px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold bg-[#005151] text-white hover:bg-teal-900 transition whitespace-nowrap cursor-pointer">적용</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex flex-wrap gap-1.5" id="year-tabs">
+            <button type="button" data-year="all" class="year-tab px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer">전체 (46개월)</button>
+            <button type="button" data-year="2026-2027" class="year-tab px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer">2026~2027</button>
+            <button type="button" data-year="2028" class="year-tab px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer">2028년</button>
+            <button type="button" data-year="2029" class="year-tab px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer">2029년</button>
+            <button type="button" data-year="2030" class="year-tab px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer">2030년</button>
+          </div>
+          <div class="text-xs text-stone-500">
+            선택 기간 합계 — 목표 <strong id="filter-target-sum" class="tabular-nums text-stone-800">0원</strong> · 실제 <strong id="filter-actual-sum" class="tabular-nums text-[#005151]">0원</strong>
+          </div>
+        </div>
+
+        <div class="overflow-y-auto max-h-[300px] border border-stone-200/80 rounded-2xl">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-stone-50 border-b border-stone-200 text-xs font-semibold text-stone-500 z-10">
+              <tr>
+                <th class="py-2.5 px-3.5">연월</th>
+                <th class="py-2.5 px-2 text-right">목표액 (원)</th>
+                <th class="py-2.5 px-2 text-right">실제 저축액 (원)</th>
+                <th class="py-2.5 px-2 text-center hidden sm:table-cell">달성</th>
+                <th class="py-2.5 px-3.5 hidden sm:table-cell">메모</th>
+              </tr>
+            </thead>
+            <tbody id="monthly-savings-body" class="divide-y divide-stone-100 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. De-cluttered Secondary Details (Chart + Collapsible Full Schedule) -->
+    <section class="space-y-6" aria-label="세부 분석 및 전체 납부 일정">
+      <!-- Chart Card -->
+      <div class="bg-white rounded-3xl p-4 sm:p-7 border border-stone-200/80 card-shadow">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-stone-900">누적 저축 추이 vs 마일스톤 목표</h2>
+            <p class="text-xs text-stone-500 mt-0.5" id="chart-next-milestone">선택된 목표 기준으로 누적 현금 흐름을 비교합니다.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span id="chart-focus-badge" class="font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-[#005151]">중도금 2차 기준</span>
+            <span class="text-stone-500">2030.09 예상 <strong id="chart-projected-total" class="text-stone-800 tabular-nums">-</strong></span>
+          </div>
+        </div>
+        <div class="relative h-[300px] sm:h-72 w-full">
+          <canvas id="savings-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Collapsible Full Payment Schedule -->
+      <div class="bg-white rounded-3xl p-6 sm:p-7 border border-stone-200/80 card-shadow">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold text-stone-900">전체 분양대금 납부 일정 (회차별 자납/대출 설정)</h2>
+              <span id="loan-limit-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-[#005151] border border-teal-200">
+                <span id="loan-pct-text" class="tabular-nums">중도금 대출 40% (한도 내)</span>
+              </span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">공고문(44p) 기준 중도금 이자후불제 · 총 공급금액의 40% 범위 내 대출 알선 (최대 4회차)</p>
+          </div>
+          <button id="toggle-schedule-btn" type="button" class="self-start sm:self-auto min-h-[44px] sm:min-h-0 px-4 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition cursor-pointer">
+            일정표 접기
+          </button>
+        </div>
+
+        <div id="loan-warning" class="hidden mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900">
+          ⚠️ 현재 중도금 대출 비율이 공고문 알선 한도(40%, 4회차)를 초과했습니다. 초과분은 자납 또는 별도 자금 조달이 필요할 수 있습니다.
+        </div>
+
+        <div id="schedule-container" class="mt-4">
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-stone-200 text-xs font-semibold text-stone-500">
+                  <th class="py-3 px-3">회차</th>
+                  <th class="py-3 px-3">납부 예정일</th>
+                  <th class="py-3 px-3">D-Day</th>
+                  <th class="py-3 px-3 text-right">비율</th>
+                  <th class="py-3 px-3 text-right">납부 금액</th>
+                  <th class="py-3 px-3 text-center">자금 조달 방식</th>
+                  <th class="py-3 px-3 text-center">납부 상태</th>
+                </tr>
+              </thead>
+              <tbody id="schedule-table-body" class="divide-y divide-stone-100 text-sm"></tbody>
+            </table>
+          </div>
+          <div id="schedule-mobile-list" class="md:hidden space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-stone-400 pb-6">
+      장위 푸르지오 마크원(서울특별시 성북구 주거정비과-6963호, 2026.06.18 승인) 입주자모집공고문 기반 · 실제 납부 전 분양사무소 및 가상계좌 안내를 재확인하세요.
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'markone_59a_9f_family_tracker_v3';
+      const SYNC_CONFIG_KEY = 'markone_59a_9f_supabase_config_v1';
+      const DEFAULT_SYNC_CONFIG = {
+        url: 'https://hphwxteduzjjcgarrjst.supabase.co',
+        anonKey: 'sb_publishable_OaxNpSxN6nY8Z4O3EduWyQ_j6Yspe-z',
+        familyId: 'yeonjun-home',
+        realtimeEnabled: true
+      };
+      const TOTAL_PRICE = 1425400000; // 1,425,400,000원 (59A 5-9층)
+
+      const DEFAULT_INSTALLMENTS = [
+        { id: 'down1', name: '계약금 1차', ratio: '계약시', pct: 0.7, date: '2026-07-20', amount: 10000000, status: 'paid', funding: 'cash', lockFunding: true },
+        { id: 'down2', name: '계약금 2차', ratio: '약 9.3%', pct: 9.3, date: '2026-08-19', amount: 132540000, status: 'paid', funding: 'cash', lockFunding: true },
+        { id: 'mid1', name: '중도금 1차', ratio: '10%', pct: 10, date: '2026-12-18', amount: 142540000, status: 'paid', funding: 'cash', isInterim: true },
+        { id: 'mid2', name: '중도금 2차', ratio: '10%', pct: 10, date: '2027-08-19', amount: 142540000, status: 'upcoming', funding: 'cash', isInterim: true },
+        { id: 'mid3', name: '중도금 3차', ratio: '10%', pct: 10, date: '2028-04-19', amount: 142540000, status: 'upcoming', funding: 'loan', isInterim: true },
+        { id: 'mid4', name: '중도금 4차', ratio: '10%', pct: 10, date: '2029-01-19', amount: 142540000, status: 'upcoming', funding: 'loan', isInterim: true },
+        { id: 'mid5', name: '중도금 5차', ratio: '10%', pct: 10, date: '2029-07-19', amount: 142540000, status: 'upcoming', funding: 'loan', isInterim: true },
+        { id: 'mid6', name: '중도금 6차', ratio: '10%', pct: 10, date: '2030-01-18', amount: 142540000, status: 'upcoming', funding: 'loan', isInterim: true },
+        { id: 'balance', name: '잔금 (입주지정일)', ratio: '30%', pct: 30, date: '2030-09-30', amount: 427620000, status: 'upcoming', funding: 'loan', isBalance: true }
+      ];
+
+      function generateDefaultMonths(defaultTarget) {
+        const months = [];
+        let y = 2026;
+        let m = 12;
+        while (y < 2030 || (y === 2030 && m <= 9)) {
+          const ym = y + '-' + String(m).padStart(2, '0');
+          months.push({ ym, target: defaultTarget, actual: 0, note: '' });
+          m++;
+          if (m > 12) {
+            m = 1;
+            y++;
+          }
+        }
+        return months;
+      }
+
+      const DEFAULT_SITE_TITLE = '연준이네 가족의 첫 집 준비';
+      const DEFAULT_SITE_SUBTITLE = '장위 푸르지오 마크원 59A 9층 · 분양가 14억 2,540만원';
+
+      function createDefaultState() {
+        return {
+          siteTitle: DEFAULT_SITE_TITLE,
+          siteSubtitle: DEFAULT_SITE_SUBTITLE,
+          familyNote: '',
+          headerBgImage: '',
+          displayFormat: 'compact',
+          balanceMonth: '2030-09',
+          currentCash: 120000000,
+          optionBalance: 10000000,
+          externalFunding: 0,
+          selectedMilestoneId: 'all',
+          bulkTarget: 3000000,
+          activeYearFilter: 'all',
+          scheduleCollapsed: false,
+          installments: JSON.parse(JSON.stringify(DEFAULT_INSTALLMENTS)),
+          months: generateDefaultMonths(3000000)
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.installments) || !Array.isArray(parsed.months)) {
+            return createDefaultState();
+          }
+          if (typeof parsed.siteTitle !== 'string') parsed.siteTitle = DEFAULT_SITE_TITLE;
+          if (typeof parsed.siteSubtitle !== 'string') parsed.siteSubtitle = DEFAULT_SITE_SUBTITLE;
+          if (typeof parsed.familyNote !== 'string') parsed.familyNote = '';
+          if (typeof parsed.headerBgImage !== 'string') parsed.headerBgImage = '';
+          if (parsed.displayFormat !== 'exact' && parsed.displayFormat !== 'compact') parsed.displayFormat = 'compact';
+          if (typeof parsed.balanceMonth !== 'string' || !/^\d{4}-\d{2}$/.test(parsed.balanceMonth)) parsed.balanceMonth = '2030-09';
+          if (typeof parsed.optionBalance !== 'number') parsed.optionBalance = 10000000;
+          if (typeof parsed.externalFunding !== 'number') parsed.externalFunding = 0;
+          if (!parsed.selectedMilestoneId) parsed.selectedMilestoneId = 'all';
+          if (typeof parsed.scheduleCollapsed !== 'boolean') parsed.scheduleCollapsed = false;
+          parsed.installments = parsed.installments.map(i => i.isBalance ? { ...i, lockFunding: false } : i);
+          return parsed;
+        } catch (e) {
+          return createDefaultState();
+        }
+      }
+
+      function loadSyncConfig() {
+        try {
+          const raw = localStorage.getItem(SYNC_CONFIG_KEY);
+          if (!raw) return { ...DEFAULT_SYNC_CONFIG };
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.disconnected) {
+            return { url: '', anonKey: '', familyId: (parsed.familyId || 'yeonjun-home').trim() || 'yeonjun-home', disconnected: true };
+          }
+          const url = (parsed && parsed.url ? parsed.url : '').trim();
+          const anonKey = (parsed && parsed.anonKey ? parsed.anonKey : '').trim();
+          const familyId = (parsed && parsed.familyId ? parsed.familyId : 'yeonjun-home').trim() || 'yeonjun-home';
+          const realtimeEnabled = parsed && typeof parsed.realtimeEnabled === 'boolean' ? parsed.realtimeEnabled : true;
+          if (url && anonKey) {
+            return { url, anonKey, familyId, realtimeEnabled };
+          }
+          return { ...DEFAULT_SYNC_CONFIG, realtimeEnabled };
+        } catch (e) {
+          return { ...DEFAULT_SYNC_CONFIG };
+        }
+      }
+
+      function saveSyncConfig(cfg) {
+        try {
+          localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(cfg));
+        } catch (e) {}
+      }
+
+      let syncConfig = loadSyncConfig();
+      let sbClient = null;
+      let sbChannel = null;
+      let syncDebounceTimer = null;
+      let isApplyingRemote = false;
+      let hasUnsavedChanges = false;
+
+      function markUnsaved() {
+        hasUnsavedChanges = true;
+        updateSyncStatusUI('dirty');
+      }
+
+      function updateSyncStatusUI(mode, detailText) {
+        const badge = document.getElementById('sync-status-badge');
+        const detail = document.getElementById('sync-detail-msg');
+        const inputStatus = document.getElementById('input-save-status');
+        const syncNowBtn = document.getElementById('sync-now-btn');
+        const modalSyncNowBtn = document.getElementById('modal-sync-now-btn');
+        if (!badge || !detail || !syncNowBtn) return;
+
+        if (mode === 'dirty') {
+          badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-400/25 text-amber-100 border border-amber-300/40';
+          badge.textContent = '저장 필요';
+          if (inputStatus) {
+            inputStatus.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300 tabular-nums';
+            inputStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>저장 필요';
+          }
+          if (sbClient) {
+            syncNowBtn.classList.remove('hidden');
+            if (modalSyncNowBtn) modalSyncNowBtn.classList.remove('hidden');
+          }
+        } else if (mode === 'connected') {
+          if (hasUnsavedChanges) {
+            updateSyncStatusUI('dirty');
+            return;
+          }
+          badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-400/20 text-emerald-100 border border-emerald-300/30';
+          badge.textContent = detailText ? `동기화 연결됨 (${detailText})` : '동기화 연결됨';
+          detail.textContent = detailText ? `마지막 동기화: ${detailText}` : '연결됨';
+          if (inputStatus) {
+            inputStatus.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums';
+            inputStatus.textContent = detailText ? `저장됨 · ${detailText}` : '저장됨';
+          }
+          syncNowBtn.classList.remove('hidden');
+          if (modalSyncNowBtn) modalSyncNowBtn.classList.remove('hidden');
+        } else if (mode === 'syncing') {
+          badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/20 text-white';
+          badge.textContent = '저장 중...';
+          detail.textContent = detailText || '서버와 통신 중...';
+          if (inputStatus) {
+            inputStatus.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-[#005151] tabular-nums';
+            inputStatus.textContent = '저장 중...';
+          }
+          syncNowBtn.classList.remove('hidden');
+          if (modalSyncNowBtn) modalSyncNowBtn.classList.remove('hidden');
+        } else if (mode === 'error') {
+          badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-400/25 text-amber-100 border border-amber-300/40';
+          badge.textContent = '저장 오류';
+          detail.textContent = detailText || '연결 정보를 확인하세요';
+          if (inputStatus) {
+            inputStatus.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 tabular-nums';
+            inputStatus.textContent = '저장 오류 (로컬 유지)';
+          }
+          syncNowBtn.classList.remove('hidden');
+          if (modalSyncNowBtn) modalSyncNowBtn.classList.remove('hidden');
+        } else {
+          badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-teal-50';
+          badge.textContent = '로컬 전용';
+          detail.textContent = '미연결 (브라우저 로컬 저장 중)';
+          if (inputStatus) {
+            inputStatus.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 tabular-nums';
+            inputStatus.textContent = detailText ? `로컬 저장됨 · ${detailText}` : '로컬 자동 저장';
+          }
+          syncNowBtn.classList.add('hidden');
+          if (modalSyncNowBtn) modalSyncNowBtn.classList.add('hidden');
+        }
+      }
+
+      function nowTimeStr() {
+        return new Date().toLocaleTimeString('ko-KR', { hour12: false, hour: '2-digit', minute: '2-digit' });
+      }
+
+      function normalizeImportedState(raw) {
+        if (!raw || !Array.isArray(raw.installments) || !Array.isArray(raw.months)) return null;
+        const copy = JSON.parse(JSON.stringify(raw));
+        if (typeof copy.siteTitle !== 'string') copy.siteTitle = DEFAULT_SITE_TITLE;
+        if (typeof copy.siteSubtitle !== 'string') copy.siteSubtitle = DEFAULT_SITE_SUBTITLE;
+        if (typeof copy.familyNote !== 'string') copy.familyNote = '';
+        if (typeof copy.headerBgImage !== 'string') copy.headerBgImage = '';
+        if (copy.displayFormat !== 'exact' && copy.displayFormat !== 'compact') copy.displayFormat = 'compact';
+        if (typeof copy.balanceMonth !== 'string' || !/^\d{4}-\d{2}$/.test(copy.balanceMonth)) copy.balanceMonth = '2030-09';
+        if (typeof copy.optionBalance !== 'number') copy.optionBalance = 10000000;
+        if (typeof copy.externalFunding !== 'number') copy.externalFunding = 0;
+        if (!copy.selectedMilestoneId) copy.selectedMilestoneId = 'all';
+        if (typeof copy.scheduleCollapsed !== 'boolean') copy.scheduleCollapsed = false;
+        copy.installments = copy.installments.map(i => i.isBalance ? { ...i, lockFunding: false } : i);
+        return copy;
+      }
+
+      async function pushStateToSupabase(showFeedback) {
+        if (!sbClient || isApplyingRemote) return;
+        clearTimeout(syncDebounceTimer);
+        try {
+          updateSyncStatusUI('syncing', '저장 중...');
+          const { error } = await sbClient
+            .from('family_tracker_state')
+            .upsert({
+              id: syncConfig.familyId,
+              data: state,
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'id' });
+          if (error) throw error;
+          hasUnsavedChanges = false;
+          updateSyncStatusUI('connected', nowTimeStr());
+          if (showFeedback) showToast('클라우드에 최신 상태를 저장했습니다.', 'success');
+        } catch (err) {
+          updateSyncStatusUI('error', err.message || '업로드 실패');
+          if (showFeedback) showToast('동기화 저장에 실패했습니다. 로컬 저장은 유지됩니다.', 'error');
+        }
+      }
+
+      async function pullStateFromSupabase(pushIfEmpty, showFeedback) {
+        if (!sbClient) return;
+        try {
+          updateSyncStatusUI('syncing', '불러오는 중...');
+          const { data, error } = await sbClient
+            .from('family_tracker_state')
+            .select('data, updated_at')
+            .eq('id', syncConfig.familyId)
+            .maybeSingle();
+          if (error) throw error;
+
+          if (data && data.data) {
+            const normalized = normalizeImportedState(data.data);
+            if (normalized) {
+              isApplyingRemote = true;
+              state = normalized;
+              hasUnsavedChanges = false;
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              renderAll();
+              isApplyingRemote = false;
+            }
+            updateSyncStatusUI('connected', nowTimeStr());
+            if (showFeedback) showToast('가족 최신 데이터를 불러왔습니다.', 'success');
+          } else if (pushIfEmpty) {
+            await pushStateToSupabase(showFeedback);
+          } else {
+            updateSyncStatusUI('connected', nowTimeStr());
+          }
+        } catch (err) {
+          isApplyingRemote = false;
+          updateSyncStatusUI('error', err.message || '불러오기 실패');
+          if (showFeedback) showToast('동기화 연결에 실패했습니다. URL/Key/SQL 설정을 확인하세요.', 'error');
+        }
+      }
+
+      function initSupabaseSync(showFeedback) {
+        if (sbChannel && sbClient) {
+          try { sbClient.removeChannel(sbChannel); } catch (e) {}
+          sbChannel = null;
+        }
+        sbClient = null;
+
+        document.getElementById('sb-url-input').value = syncConfig.url;
+        document.getElementById('sb-key-input').value = syncConfig.anonKey;
+        document.getElementById('sb-family-input').value = syncConfig.familyId;
+        const rtToggle = document.getElementById('realtime-toggle');
+        if (rtToggle) rtToggle.checked = syncConfig.realtimeEnabled !== false;
+
+        if (!syncConfig.url || !syncConfig.anonKey || !window.supabase || !window.supabase.createClient) {
+          updateSyncStatusUI('local');
+          return;
+        }
+
+        try {
+          sbClient = window.supabase.createClient(syncConfig.url, syncConfig.anonKey);
+          if (syncConfig.realtimeEnabled !== false) {
+            sbChannel = sbClient
+              .channel('family-sync-' + syncConfig.familyId)
+              .on(
+                'postgres_changes',
+                { event: '*', schema: 'public', table: 'family_tracker_state', filter: `id=eq.${syncConfig.familyId}` },
+                payload => {
+                  if (payload && payload.new && payload.new.data) {
+                    const incoming = normalizeImportedState(payload.new.data);
+                    if (incoming && JSON.stringify(incoming) !== JSON.stringify(state)) {
+                      isApplyingRemote = true;
+                      state = incoming;
+                      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                      renderAll();
+                      isApplyingRemote = false;
+                      updateSyncStatusUI('connected', nowTimeStr());
+                      showToast('가족이 수정한 최신 내역이 반영되었습니다.', 'info');
+                    }
+                  }
+                }
+              )
+              .subscribe();
+          }
+
+          pullStateFromSupabase(true, showFeedback);
+        } catch (err) {
+          sbClient = null;
+          updateSyncStatusUI('error', err.message || '초기화 오류');
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        if (sbClient && !isApplyingRemote) {
+          updateSyncStatusUI('syncing', '저장 대기 중...');
+          clearTimeout(syncDebounceTimer);
+          syncDebounceTimer = setTimeout(() => {
+            pushStateToSupabase(false);
+          }, 800);
+        } else if (!sbClient && !isApplyingRemote) {
+          if (!hasUnsavedChanges) updateSyncStatusUI('local', nowTimeStr());
+        }
+      }
+
+      let state = loadState();
+      let chartInstance = null;
+
+      function formatWon(n) {
+        const num = Math.round(Number(n) || 0);
+        return num.toLocaleString('ko-KR') + '원';
+      }
+
+      function formatDisplayMoney(n) {
+        return state.displayFormat === 'exact' ? formatWon(n) : formatKoreanReadable(n);
+      }
+
+      function getLastDayOfMonth(ym) {
+        const [y, m] = ym.split('-').map(Number);
+        const last = new Date(y, m, 0).getDate();
+        return `${ym}-${String(last).padStart(2, '0')}`;
+      }
+
+      function syncBalanceMonth(ym) {
+        if (!/^\d{4}-\d{2}$/.test(ym)) return;
+        state.balanceMonth = ym;
+        const bal = state.installments.find(i => i.isBalance);
+        if (bal) {
+          bal.date = getLastDayOfMonth(ym);
+        }
+        const existingMap = {};
+        state.months.forEach(m => { existingMap[m.ym] = m; });
+        const newMonths = [];
+        let [endY, endM] = ym.split('-').map(Number);
+        let y = 2026, m = 12;
+        while (y < endY || (y === endY && m <= endM)) {
+          const key = y + '-' + String(m).padStart(2, '0');
+          newMonths.push(existingMap[key] ? existingMap[key] : { ym: key, target: state.bulkTarget, actual: 0, note: '' });
+          m++;
+          if (m > 12) { m = 1; y++; }
+        }
+        if (newMonths.length > 0) state.months = newMonths;
+      }
+
+      function formatKoreanReadable(n) {
+        const num = Math.round(Number(n) || 0);
+        if (num === 0) return '0원';
+        const sign = num < 0 ? '-' : '';
+        const abs = Math.abs(num);
+        const eok = Math.floor(abs / 100000000);
+        const man = Math.round((abs % 100000000) / 10000);
+        const parts = [];
+        if (eok > 0) parts.push(eok.toLocaleString('ko-KR') + '억');
+        if (man > 0) parts.push(man.toLocaleString('ko-KR') + '만원');
+        else if (eok > 0) parts.push('원');
+        if (eok === 0 && man === 0) return sign + abs.toLocaleString('ko-KR') + '원';
+        return sign + parts.join(' ');
+      }
+
+      function getTodayKST() {
+        const now = new Date();
+        const kst = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + (9 * 3600000));
+        return new Date(kst.getFullYear(), kst.getMonth(), kst.getDate());
+      }
+
+      function calcDDay(dateStr) {
+        const today = getTodayKST();
+        const parts = dateStr.split('-').map(Number);
+        const target = new Date(parts[0], parts[1] - 1, parts[2]);
+        const diffDays = Math.round((target - today) / 86400000);
+        if (diffDays === 0) return { text: 'D-Day', days: 0 };
+        if (diffDays > 0) return { text: 'D-' + diffDays, days: diffDays };
+        return { text: 'D+' + Math.abs(diffDays), days: diffDays };
+      }
+
+      function monthsBetween(dateStr) {
+        const today = getTodayKST();
+        const parts = dateStr.split('-').map(Number);
+        const mDiff = (parts[0] - today.getFullYear()) * 12 + (parts[1] - 1 - today.getMonth());
+        return Math.max(1, mDiff);
+      }
+
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const bg = type === 'error' ? 'bg-rose-700' : type === 'success' ? 'bg-[#005151]' : 'bg-stone-800';
+        el.className = `${bg} text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto transition-opacity duration-300`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 300);
+        }, 2600);
+      }
+
+      function computeMetrics() {
+        let paidTotal = 0;
+        let interimLoanSum = 0;
+        let interimLoanCount = 0;
+
+        state.installments.forEach(item => {
+          if (item.isInterim && item.funding === 'loan') {
+            interimLoanCount++;
+            interimLoanSum += item.amount;
+          }
+          if (item.status === 'paid') {
+            paidTotal += item.amount;
+          }
+        });
+
+        const optionBalance = Math.max(0, Number(state.optionBalance) || 0);
+        const externalFunding = Math.max(0, Number(state.externalFunding) || 0);
+        const totalSavedMonths = state.months.reduce((acc, m) => acc + (Number(m.actual) || 0), 0);
+        const totalPool = (Number(state.currentCash) || 0) + totalSavedMonths;
+
+        const rawMilestones = [];
+
+        state.installments.forEach(item => {
+          if (!item.isBalance && item.status === 'upcoming' && item.funding === 'cash') {
+            rawMilestones.push({
+              id: item.id,
+              name: `${item.name} (자납)`,
+              shortName: item.name,
+              date: item.date,
+              required: item.amount,
+              breakdown: [
+                { label: `${item.name} (${item.ratio})`, amount: item.amount }
+              ]
+            });
+          }
+        });
+
+        const balanceItem = state.installments.find(i => i.isBalance);
+        if (balanceItem && (balanceItem.status === 'upcoming' || interimLoanSum > 0 || optionBalance > 0)) {
+          const breakdown = [];
+          let balRequired = 0;
+
+          if (balanceItem.status === 'upcoming') {
+            if (balanceItem.funding === 'loan') {
+              breakdown.push({ label: '잔금 (30% · 주담대 실행)', amount: 0, excludedText: `${formatKoreanReadable(balanceItem.amount)} (현금 불필요)` });
+            } else {
+              breakdown.push({ label: '잔금 (30% · 자납)', amount: balanceItem.amount });
+              balRequired += balanceItem.amount;
+            }
+          }
+
+          if (interimLoanSum > 0) {
+            const loanNames = state.installments
+              .filter(i => i.isInterim && i.funding === 'loan')
+              .map(i => i.name.replace('중도금 ', ''))
+              .join('·');
+            breakdown.push({ label: `중도금 대출 상환 (${loanNames})`, amount: interimLoanSum });
+            balRequired += interimLoanSum;
+          }
+
+          if (optionBalance > 0) {
+            breakdown.push({ label: '옵션 잔금', amount: optionBalance });
+            balRequired += optionBalance;
+          }
+
+          const grossBalCash = balRequired;
+          const netBalRequired = Math.max(0, grossBalCash - externalFunding);
+          if (externalFunding > 0) {
+            breakdown.push({ label: '차감 전 현금 필요액', amount: grossBalCash, isSubtotal: true });
+            breakdown.push({ label: '외부 자금 (차입 등)', amount: -externalFunding, isDeduction: true });
+            breakdown.push({ label: '실제 모아야 할 목표액', amount: netBalRequired, isNetTotal: true });
+          }
+
+          if (netBalRequired > 0 || breakdown.length > 0) {
+            rawMilestones.push({
+              id: 'balance',
+              name: `잔금일 (${(state.balanceMonth || '2030-09').replace('-', '년 ')}월)`,
+              shortName: '잔금일',
+              date: balanceItem.date,
+              required: netBalRequired,
+              breakdown
+            });
+          }
+        }
+
+        rawMilestones.sort((a, b) => a.date.localeCompare(b.date));
+
+        let remainingPool = totalPool;
+        const milestones = rawMilestones.map((ms, index) => {
+          const allocated = Math.min(remainingPool, ms.required);
+          remainingPool = Math.max(0, remainingPool - allocated);
+          const shortfall = Math.max(0, ms.required - allocated);
+          const coveragePct = ms.required > 0 ? Math.min(100, (allocated / ms.required) * 100) : 100;
+          const monthsLeft = monthsBetween(ms.date);
+          const monthlyNeeded = shortfall > 0 ? Math.ceil(shortfall / monthsLeft) : 0;
+          const dday = calcDDay(ms.date);
+          return {
+            ...ms,
+            order: index + 1,
+            allocated,
+            shortfall,
+            coveragePct,
+            monthsLeft,
+            monthlyNeeded,
+            dday
+          };
+        });
+
+        const totalCashRequired = milestones.reduce((acc, ms) => acc + ms.required, 0);
+        const totalCashGap = Math.max(0, totalCashRequired - totalPool);
+
+        let selectedId = state.selectedMilestoneId;
+        if (selectedId !== 'all' && !milestones.some(ms => ms.id === selectedId)) {
+          selectedId = milestones.length > 0 ? milestones[0].id : 'all';
+          state.selectedMilestoneId = selectedId;
+        }
+
+        const activeMilestone = selectedId === 'all' ? null : milestones.find(ms => ms.id === selectedId);
+        const balanceMilestone = milestones.find(ms => ms.id === 'balance') || milestones[milestones.length - 1] || null;
+
+        return {
+          paidTotal,
+          interimLoanSum,
+          interimLoanCount,
+          optionBalance,
+          externalFunding,
+          totalSavedMonths,
+          totalPool,
+          milestones,
+          totalCashRequired,
+          totalCashGap,
+          selectedId,
+          activeMilestone,
+          balanceMilestone
+        };
+      }
+
+      function renderHeroAndInputs(m) {
+        // Focus pills
+        const pillsEl = document.getElementById('milestone-focus-pills');
+        pillsEl.innerHTML = '';
+        m.milestones.forEach(ms => {
+          const active = m.selectedId === ms.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.focusId = ms.id;
+          btn.className = `min-h-[44px] sm:min-h-0 px-3.5 py-2 sm:py-1 rounded-full text-xs font-semibold transition cursor-pointer inline-flex items-center ${
+            active ? 'bg-[#005151] text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+          }`;
+          btn.textContent = `${ms.shortName} (${ms.coveragePct.toFixed(0)}%)`;
+          pillsEl.appendChild(btn);
+        });
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.dataset.focusId = 'all';
+        allBtn.className = `min-h-[44px] sm:min-h-0 px-3.5 py-2 sm:py-1 rounded-full text-xs font-semibold transition cursor-pointer inline-flex items-center ${
+          m.selectedId === 'all' ? 'bg-[#005151] text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+        }`;
+        allBtn.textContent = '전체 합산';
+        pillsEl.appendChild(allBtn);
+
+        // Hero Primary Numbers
+        if (m.activeMilestone) {
+          const am = m.activeMilestone;
+          document.getElementById('hero-focus-badge').textContent = `선택 목표: ${am.name}`;
+          document.getElementById('hero-focus-date').textContent = `${am.date} · ${am.dday.text} (${am.monthsLeft}개월 남음)`;
+          document.getElementById('hero-gap-label').textContent = `${am.shortName}까지 앞으로 더 모아야 할 금액`;
+          document.getElementById('hero-gap-amount').textContent = am.shortfall > 0 ? formatDisplayMoney(am.shortfall) : '충당 완료 (0원)';
+          document.getElementById('hero-gap-detail').textContent = `목표 ${formatDisplayMoney(am.required)} 중 ${formatDisplayMoney(am.allocated)} 순차 충당 · 전체 잔여 부족분 ${formatDisplayMoney(m.totalCashGap)}`;
+          document.getElementById('hero-monthly-amount').textContent = am.shortfall > 0 ? `약 ${formatDisplayMoney(am.monthlyNeeded)}` : '0원';
+          document.getElementById('hero-monthly-detail').textContent = `순차 충당률 ${am.coveragePct.toFixed(1)}% · 가용 자금 ${formatDisplayMoney(m.totalPool)} 기준`;
+        } else {
+          const bMonths = m.balanceMilestone ? m.balanceMilestone.monthsLeft : 45;
+          const balDate = m.balanceMilestone ? m.balanceMilestone.date : '2030-09-30';
+          const monthlyAll = m.totalCashGap > 0 ? Math.ceil(m.totalCashGap / bMonths) : 0;
+          const overallPct = m.totalCashRequired > 0 ? Math.min(100, (m.totalPool / m.totalCashRequired) * 100) : 100;
+          document.getElementById('hero-focus-badge').textContent = '선택 목표: 전체 현금 합산';
+          document.getElementById('hero-focus-date').textContent = `잔금일 ${balDate} (${bMonths}개월 남음)`;
+          document.getElementById('hero-gap-label').textContent = '결국 앞으로 더 모아야 할 총 금액';
+          document.getElementById('hero-gap-amount').textContent = m.totalCashGap > 0 ? formatDisplayMoney(m.totalCashGap) : '목표 달성 (0원)';
+          document.getElementById('hero-gap-detail').textContent = `전체 필요 현금 ${formatDisplayMoney(m.totalCashRequired)} 중 ${formatDisplayMoney(m.totalPool)} 보유`;
+          document.getElementById('hero-monthly-amount').textContent = m.totalCashGap > 0 ? `약 ${formatDisplayMoney(monthlyAll)}` : '0원';
+          document.getElementById('hero-monthly-detail').textContent = `전체 준비율 ${overallPct.toFixed(1)}% · 가용 자금 ${formatDisplayMoney(m.totalPool)} 기준`;
+        }
+
+        // Progress bar
+        const balanceItemObj = state.installments.find(i => i.isBalance);
+        const mortgageCovered = (balanceItemObj && balanceItemObj.status === 'upcoming' && balanceItemObj.funding === 'loan') ? balanceItemObj.amount : 0;
+        const denom = Math.max(1, TOTAL_PRICE + m.optionBalance - mortgageCovered - m.externalFunding);
+        const pctPaid = Math.min(100, (m.paidTotal / denom) * 100);
+        const pctCash = Math.min(100 - pctPaid, ((Number(state.currentCash) || 0) / denom) * 100);
+        const pctSaved = Math.min(100 - pctPaid - pctCash, (m.totalSavedMonths / denom) * 100);
+        const totalPct = Math.min(100, Math.round(pctPaid + pctCash + pctSaved));
+
+        document.getElementById('bar-paid').style.width = pctPaid.toFixed(1) + '%';
+        document.getElementById('bar-cash').style.width = pctCash.toFixed(1) + '%';
+        document.getElementById('bar-saved').style.width = pctSaved.toFixed(1) + '%';
+        document.getElementById('overall-progress-label').textContent = `${totalPct}%`;
+        document.getElementById('legend-paid').textContent = formatDisplayMoney(m.paidTotal);
+        document.getElementById('legend-cash').textContent = formatDisplayMoney(state.currentCash);
+        document.getElementById('legend-saved').textContent = formatDisplayMoney(m.totalSavedMonths);
+        document.getElementById('legend-remaining-cash').textContent = formatDisplayMoney(m.totalCashRequired);
+
+        // Unified Inputs
+        const cashInput = document.getElementById('current-cash-input');
+        if (document.activeElement !== cashInput) cashInput.value = Number(state.currentCash) || 0;
+        document.getElementById('kpi-cash-readable').textContent = formatKoreanReadable(state.currentCash);
+
+        const optInput = document.getElementById('option-balance-input');
+        if (document.activeElement !== optInput) optInput.value = m.optionBalance;
+        document.getElementById('option-balance-readable').textContent = formatKoreanReadable(m.optionBalance);
+
+        const extInput = document.getElementById('external-funding-input');
+        if (document.activeElement !== extInput) extInput.value = m.externalFunding;
+        document.getElementById('external-funding-readable').textContent = formatKoreanReadable(m.externalFunding);
+
+        // Loan limit badge
+        const loanPct = m.interimLoanCount * 10;
+        const badge = document.getElementById('loan-limit-badge');
+        const warn = document.getElementById('loan-warning');
+        document.getElementById('loan-pct-text').textContent = `중도금 대출 ${loanPct}% (${loanPct <= 40 ? '한도 내' : '한도 초과'})`;
+        if (loanPct > 40) {
+          badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300';
+          warn.classList.remove('hidden');
+        } else {
+          badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-[#005151] border border-teal-200';
+          warn.classList.add('hidden');
+        }
+      }
+
+      function renderWaterfallCards(m) {
+        const cardsEl = document.getElementById('waterfall-cards');
+        cardsEl.innerHTML = '';
+
+        if (m.milestones.length === 0) {
+          cardsEl.innerHTML = '<div class="w-full p-6 text-center text-sm text-stone-500 bg-stone-50 rounded-2xl border border-stone-200">남아 있는 현금 납부 마일스톤이 없습니다.</div>';
+          return;
+        }
+
+        if (m.selectedId === 'all' || !m.activeMilestone) {
+          const bMonths = m.balanceMilestone ? m.balanceMilestone.monthsLeft : 45;
+          const balDate = m.balanceMilestone ? m.balanceMilestone.date : '2030-09-30';
+          const monthlyAll = m.totalCashGap > 0 ? Math.ceil(m.totalCashGap / bMonths) : 0;
+          const overallPct = m.totalCashRequired > 0 ? Math.min(100, (m.totalPool / m.totalCashRequired) * 100) : 100;
+          const isFull = m.totalCashGap === 0 && m.totalCashRequired > 0;
+          const barColor = isFull ? 'bg-emerald-500' : overallPct > 0 ? 'bg-[#005151]' : 'bg-stone-300';
+
+          const itemsHtml = m.milestones.map(ms => {
+            const msFull = ms.shortfall === 0 && ms.required > 0;
+            return `<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 py-2.5 border-b last:border-b-0 border-stone-200/70 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full font-semibold bg-teal-50 text-[#005151] tabular-nums">${ms.order}순위</span>
+                <span class="font-bold text-stone-800">${ms.name}</span>
+                <span class="text-stone-400 tabular-nums">${ms.date} (${ms.dday.text})</span>
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-4 tabular-nums">
+                <span class="text-stone-600">목표 <strong class="text-stone-900">${formatDisplayMoney(ms.required)}</strong></span>
+                <span class="font-semibold ${msFull ? 'text-emerald-700' : 'text-[#005151]'}">${msFull ? '100% 충당' : `충당 ${ms.coveragePct.toFixed(1)}% · 부족 ${formatDisplayMoney(ms.shortfall)}`}</span>
+              </div>
+            </div>`;
+          }).join('');
+
+          const card = document.createElement('div');
+          card.className = 'w-full rounded-2xl p-5 sm:p-6 border-2 border-[#005151] ring-2 ring-teal-500/15 bg-stone-50/40';
+          card.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-[#005151] tabular-nums">전체 합산 (${m.milestones.length}개 마일스톤) · 잔금일 ${balDate} (${bMonths}개월 남음)</div>
+                <h3 class="mt-1 text-base sm:text-lg font-bold text-stone-900">전체 현금 납부 마일스톤 통합 요약</h3>
+              </div>
+              <div class="sm:text-right shrink-0">
+                <div class="text-xl sm:text-2xl font-bold tabular-nums text-stone-900">${formatDisplayMoney(m.totalCashRequired)}</div>
+                <div class="text-xs text-stone-500 tabular-nums">${isFull ? '100% 충당 완료' : '총 부족 ' + formatDisplayMoney(m.totalCashGap)}</div>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="font-semibold ${isFull ? 'text-emerald-700' : 'text-[#005151]'}">전체 현금 충당률 ${overallPct.toFixed(1)}% (가용 자금 ${formatDisplayMoney(m.totalPool)})</span>
+                <span class="tabular-nums font-semibold text-stone-700">${isFull ? '월 저축 불필요' : '월 약 ' + formatDisplayMoney(monthlyAll)}</span>
+              </div>
+              <div class="w-full h-2.5 bg-stone-200/80 rounded-full overflow-hidden">
+                <div class="${barColor} h-full transition-all duration-300" style="width: ${overallPct.toFixed(1)}%"></div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-2 border-t border-stone-200/80">
+              ${itemsHtml}
+            </div>
+          `;
+          cardsEl.appendChild(card);
+          return;
+        }
+
+        const ms = m.activeMilestone;
+        const isFull = ms.shortfall === 0 && ms.required > 0;
+        const barColor = isFull ? 'bg-emerald-500' : ms.coveragePct > 0 ? 'bg-[#005151]' : 'bg-stone-300';
+
+        const breakdownHtml = ms.breakdown.map(b => {
+          if (b.isSubtotal) {
+            return `<div class="flex justify-between text-xs sm:text-sm text-stone-600 pt-2 mt-2 border-t border-dashed border-stone-200">
+              <span>${b.label}</span>
+              <span class="tabular-nums font-semibold text-stone-800">${formatKoreanReadable(b.amount)}</span>
+            </div>`;
+          }
+          if (b.isDeduction) {
+            return `<div class="flex justify-between text-xs sm:text-sm text-teal-700">
+              <span>− ${b.label}</span>
+              <span class="tabular-nums font-semibold">${formatKoreanReadable(b.amount)}</span>
+            </div>`;
+          }
+          if (b.isNetTotal) {
+            return `<div class="flex justify-between text-xs sm:text-sm font-bold text-[#005151] pt-1.5 border-t border-stone-200/80">
+              <span>= ${b.label}</span>
+              <span class="tabular-nums">${formatKoreanReadable(b.amount)}</span>
+            </div>`;
+          }
+          return `<div class="flex justify-between text-xs sm:text-sm ${b.excludedText ? 'text-stone-400' : 'text-stone-600'}">
+            <span>${b.label}</span>
+            <span class="tabular-nums font-medium ${b.excludedText ? 'text-teal-700' : 'text-stone-800'}">${b.excludedText ? b.excludedText : formatKoreanReadable(b.amount)}</span>
+          </div>`;
+        }).join('');
+
+        const card = document.createElement('div');
+        card.className = 'w-full rounded-2xl p-5 sm:p-6 border-2 border-[#005151] ring-2 ring-teal-500/15 bg-stone-50/40';
+        card.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-[#005151] tabular-nums">${ms.order}순위 · ${ms.date} (${ms.dday.text})</div>
+              <h3 class="mt-1 text-base sm:text-lg font-bold text-stone-900">${ms.name}</h3>
+            </div>
+            <div class="sm:text-right shrink-0">
+              <div class="text-xl sm:text-2xl font-bold tabular-nums text-stone-900">${formatDisplayMoney(ms.required)}</div>
+              <div class="text-xs text-stone-500 tabular-nums">${isFull ? '100% 충당 완료' : '부족 ' + formatDisplayMoney(ms.shortfall)}</div>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-semibold ${isFull ? 'text-emerald-700' : 'text-[#005151]'}">순차 충당률 ${ms.coveragePct.toFixed(1)}% (순차 배분 ${formatDisplayMoney(ms.allocated)})</span>
+              <span class="tabular-nums font-semibold text-stone-700">${isFull ? '월 저축 불필요' : '월 약 ' + formatDisplayMoney(ms.monthlyNeeded)}</span>
+            </div>
+            <div class="w-full h-2.5 bg-stone-200/80 rounded-full overflow-hidden">
+              <div class="${barColor} h-full transition-all duration-300" style="width: ${ms.coveragePct.toFixed(1)}%"></div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3.5 border-t border-stone-200/80 space-y-1.5">
+            ${breakdownHtml}
+          </div>
+        `;
+        cardsEl.appendChild(card);
+      }
+
+      function renderSchedule() {
+        const container = document.getElementById('schedule-container');
+        const toggleBtn = document.getElementById('toggle-schedule-btn');
+        if (state.scheduleCollapsed) {
+          container.classList.add('hidden');
+          toggleBtn.textContent = '일정표 펼치기';
+        } else {
+          container.classList.remove('hidden');
+          toggleBtn.textContent = '일정표 접기';
+        }
+
+        const tbody = document.getElementById('schedule-table-body');
+        const mobileList = document.getElementById('schedule-mobile-list');
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+
+        state.installments.forEach(item => {
+          const isPaid = item.status === 'paid';
+          const dday = calcDDay(item.date);
+          const ddayBadge = isPaid
+            ? '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">납부완료</span>'
+            : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold ${dday.days <= 30 ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-700'} tabular-nums">${dday.text}</span>`;
+
+          const fundingHtml = item.lockFunding
+            ? '<span class="text-xs text-stone-500 font-medium">자납 (현금)</span>'
+            : `<div class="inline-flex rounded-lg bg-stone-100 p-0.5 text-xs">
+                 <button type="button" data-action="funding" data-id="${item.id}" data-val="cash" class="min-h-[44px] sm:min-h-0 px-3 sm:px-2.5 py-2 sm:py-1 rounded-md font-medium transition cursor-pointer ${item.funding === 'cash' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-800'}">자납</button>
+                 <button type="button" data-action="funding" data-id="${item.id}" data-val="loan" class="min-h-[44px] sm:min-h-0 px-3 sm:px-2.5 py-2 sm:py-1 rounded-md font-medium transition cursor-pointer ${item.funding === 'loan' ? 'bg-[#005151] text-white shadow-xs' : 'text-stone-500 hover:text-stone-800'}">${item.isBalance ? '주담대' : '중도금대출'}</button>
+               </div>`;
+
+          const statusBtn = `<button type="button" data-action="status" data-id="${item.id}" class="min-h-[44px] sm:min-h-0 px-4 sm:px-3 py-2 sm:py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${isPaid ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-stone-100 text-stone-700 hover:bg-stone-200'}">${isPaid ? '완료' : '예정'}</button>`;
+
+          const tr = document.createElement('tr');
+          tr.className = isPaid ? 'bg-stone-50/60 text-stone-500' : 'hover:bg-teal-50/30 transition';
+          tr.innerHTML = `
+            <td class="py-3 px-3 font-semibold ${isPaid ? 'text-stone-600' : 'text-stone-900'}">${item.name}</td>
+            <td class="py-3 px-3 tabular-nums">${item.date}${item.isBalance ? ' <span class="text-[11px] text-stone-400">(예정)</span>' : ''}</td>
+            <td class="py-3 px-3">${ddayBadge}</td>
+            <td class="py-3 px-3 text-right tabular-nums">${item.ratio}</td>
+            <td class="py-3 px-3 text-right font-semibold tabular-nums ${isPaid ? 'line-through text-stone-400' : 'text-stone-900'}">
+              ${formatKoreanReadable(item.amount)}
+              <div class="text-[11px] font-normal text-stone-400">${formatWon(item.amount)}</div>
+            </td>
+            <td class="py-3 px-3 text-center">${fundingHtml}</td>
+            <td class="py-3 px-3 text-center">${statusBtn}</td>
+          `;
+          tbody.appendChild(tr);
+
+          const card = document.createElement('div');
+          card.className = `p-4 rounded-xl border ${isPaid ? 'bg-stone-50 border-stone-200/70' : 'bg-white border-stone-200'} space-y-2.5`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm ${isPaid ? 'text-stone-500' : 'text-stone-900'}">${item.name}</span>
+                ${ddayBadge}
+              </div>
+              ${statusBtn}
+            </div>
+            <div class="flex items-baseline justify-between text-xs text-stone-500">
+              <span>${item.date} (${item.ratio})</span>
+              <span class="text-sm font-bold tabular-nums ${isPaid ? 'line-through text-stone-400' : 'text-stone-900'}">${formatKoreanReadable(item.amount)}</span>
+            </div>
+            <div class="flex items-center justify-between pt-1 border-t border-stone-100">
+              <span class="text-xs text-stone-500">조달 방식</span>
+              ${fundingHtml}
+            </div>
+          `;
+          mobileList.appendChild(card);
+        });
+      }
+
+      function renderMonthlySavings() {
+        const tbody = document.getElementById('monthly-savings-body');
+        tbody.innerHTML = '';
+
+        document.querySelectorAll('.year-tab').forEach(btn => {
+          const active = btn.dataset.year === state.activeYearFilter;
+          btn.className = `year-tab min-h-[44px] sm:min-h-0 px-3.5 sm:px-3 py-2 sm:py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            active ? 'bg-[#005151] text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+          }`;
+        });
+
+        document.getElementById('bulk-target-input').value = state.bulkTarget;
+
+        const filtered = state.months.filter(m => {
+          if (state.activeYearFilter === 'all') return true;
+          if (state.activeYearFilter === '2026-2027') return m.ym.startsWith('2026') || m.ym.startsWith('2027');
+          return m.ym.startsWith(state.activeYearFilter);
+        });
+
+        let targetSum = 0;
+        let actualSum = 0;
+
+        filtered.forEach(m => {
+          const t = Number(m.target) || 0;
+          const a = Number(m.actual) || 0;
+          targetSum += t;
+          actualSum += a;
+          const pct = t > 0 ? Math.min(100, Math.round((a / t) * 100)) : (a > 0 ? 100 : 0);
+          const badgeClass = a === 0
+            ? 'bg-stone-100 text-stone-500'
+            : a >= t
+              ? 'bg-emerald-50 text-emerald-700'
+              : 'bg-amber-50 text-amber-700';
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-stone-50/70';
+          tr.innerHTML = `
+            <td class="py-2 px-3.5 font-medium text-stone-800 tabular-nums whitespace-nowrap">${m.ym}</td>
+            <td class="py-2 px-2 text-right">
+              <input type="number" step="100000" min="0" data-ym="${m.ym}" data-field="target" value="${t}" class="month-input w-full max-w-[118px] sm:w-28 min-h-[44px] sm:min-h-0 text-right bg-stone-50 border border-stone-200 rounded-lg px-2 py-1.5 sm:py-1 tabular-nums text-base sm:text-xs focus:outline-none focus:ring-1 focus:ring-[#005151]" />
+            </td>
+            <td class="py-2 px-2 text-right">
+              <input type="number" step="100000" min="0" data-ym="${m.ym}" data-field="actual" value="${a}" class="month-input w-full max-w-[118px] sm:w-28 min-h-[44px] sm:min-h-0 text-right bg-white border border-stone-200 rounded-lg px-2 py-1.5 sm:py-1 tabular-nums text-base sm:text-xs font-semibold text-[#005151] focus:outline-none focus:ring-1 focus:ring-[#005151]" />
+            </td>
+            <td class="py-2 px-2 text-center hidden sm:table-cell">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${badgeClass}">${pct}%</span>
+            </td>
+            <td class="py-2 px-3.5 hidden sm:table-cell">
+              <input type="text" placeholder="메모" data-ym="${m.ym}" data-field="note" value="${(m.note || '').replace(/"/g, '&quot;')}" class="month-note w-full bg-transparent border-b border-transparent focus:border-stone-300 focus:outline-none text-xs text-stone-600 py-0.5" />
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('filter-target-sum').textContent = formatKoreanReadable(targetSum);
+        document.getElementById('filter-actual-sum').textContent = formatKoreanReadable(actualSum);
+      }
+
+      function renderChart(m) {
+        const labels = [];
+        const plannedCum = [];
+        const actualCum = [];
+        const milestoneCum = [];
+        const grossBeforeExtCum = [];
+        const optionMarkerSeries = [];
+        const externalMarkerSeries = [];
+
+        let runPlanned = Number(state.currentCash) || 0;
+        let runActual = Number(state.currentCash) || 0;
+        let hasAnyActual = false;
+
+        const cashMilestonesByYm = {};
+        const grossBeforeExtByYm = {};
+        const optMan = Math.round(m.optionBalance / 10000);
+        const extMan = Math.round(m.externalFunding / 10000);
+        const includesBalance = !m.activeMilestone || m.activeMilestone.id === 'balance';
+
+        if (m.activeMilestone) {
+          const ym = m.activeMilestone.date.slice(0, 7);
+          cashMilestonesByYm[ym] = m.activeMilestone.required;
+          grossBeforeExtByYm[ym] = m.activeMilestone.id === 'balance'
+            ? m.activeMilestone.required + m.externalFunding
+            : m.activeMilestone.required;
+          document.getElementById('chart-focus-badge').textContent = `${m.activeMilestone.shortName} 기준`;
+          document.getElementById('chart-next-milestone').textContent = `${m.activeMilestone.name} (${m.activeMilestone.date}) · 목표 ${formatKoreanReadable(m.activeMilestone.required)}`;
+        } else {
+          m.milestones.forEach(ms => {
+            const ym = ms.date.slice(0, 7);
+            cashMilestonesByYm[ym] = (cashMilestonesByYm[ym] || 0) + ms.required;
+            const grossAmt = ms.id === 'balance' ? ms.required + m.externalFunding : ms.required;
+            grossBeforeExtByYm[ym] = (grossBeforeExtByYm[ym] || 0) + grossAmt;
+          });
+          document.getElementById('chart-focus-badge').textContent = '전체 합산 기준';
+          document.getElementById('chart-next-milestone').textContent = `전체 마일스톤 합계 · 목표 ${formatKoreanReadable(m.totalCashRequired)} (옵션 +${formatKoreanReadable(m.optionBalance)}, 외부 −${formatKoreanReadable(m.externalFunding)})`;
+        }
+
+        let runMilestone = 0;
+        let runGrossBeforeExt = 0;
+        const lastIdx = state.months.length - 1;
+
+        state.months.forEach((mo, idx) => {
+          labels.push(mo.ym.slice(2));
+          runPlanned += (Number(mo.target) || 0);
+          plannedCum.push(Math.round(runPlanned / 10000));
+
+          if ((Number(mo.actual) || 0) > 0) hasAnyActual = true;
+          runActual += (Number(mo.actual) || 0);
+          actualCum.push(Math.round(runActual / 10000));
+
+          if (cashMilestonesByYm[mo.ym]) {
+            runMilestone += cashMilestonesByYm[mo.ym];
+          }
+          if (grossBeforeExtByYm[mo.ym]) {
+            runGrossBeforeExt += grossBeforeExtByYm[mo.ym];
+          }
+          const netMan = Math.round(runMilestone / 10000);
+          const grossMan = Math.round(runGrossBeforeExt / 10000);
+          milestoneCum.push(netMan);
+          grossBeforeExtCum.push(grossMan);
+
+          // Show 옵션 잔금 (+) and 외부 자금 (−) markers/bars at 2030-09 (잔금일)
+          const isBalanceMonth = mo.ym === '2030-09' || idx === lastIdx;
+          optionMarkerSeries.push(isBalanceMonth && includesBalance ? optMan : null);
+          externalMarkerSeries.push(isBalanceMonth && includesBalance ? extMan : null);
+        });
+
+        document.getElementById('chart-projected-total').textContent = formatKoreanReadable(runPlanned);
+
+        const datasets = [
+          {
+            type: 'line',
+            label: '목표 저축 누적',
+            data: plannedCum,
+            borderColor: '#005151',
+            backgroundColor: 'rgba(0, 81, 81, 0.08)',
+            borderWidth: 2.5,
+            tension: 0.25,
+            fill: true,
+            pointRadius: 0,
+            order: 2
+          },
+          {
+            type: 'line',
+            label: '실제 저축 누적',
+            data: actualCum,
+            borderColor: '#10B981',
+            backgroundColor: 'transparent',
+            borderWidth: 2.5,
+            borderDash: hasAnyActual ? [] : [4, 4],
+            tension: 0.25,
+            pointRadius: 0,
+            order: 1
+          },
+          {
+            type: 'line',
+            label: m.activeMilestone ? `${m.activeMilestone.shortName} 최종 목표` : '실제 모아야 할 총 목표',
+            data: milestoneCum,
+            borderColor: '#D97706',
+            backgroundColor: 'rgba(217, 119, 6, 0.08)',
+            borderWidth: 2.5,
+            stepped: 'after',
+            fill: false,
+            pointRadius: 2,
+            order: 3
+          },
+          {
+            type: 'bar',
+            label: `잔금일 옵션 잔금 (+${formatKoreanReadable(m.optionBalance)})`,
+            data: optionMarkerSeries,
+            backgroundColor: '#F59E0B',
+            borderColor: '#D97706',
+            borderWidth: 1,
+            barThickness: 12,
+            order: 4
+          },
+          {
+            type: 'bar',
+            label: `잔금일 외부 자금·차입 (−${formatKoreanReadable(m.externalFunding)})`,
+            data: externalMarkerSeries,
+            backgroundColor: '#0D9488',
+            borderColor: '#0F766E',
+            borderWidth: 1,
+            barThickness: 12,
+            order: 5
+          }
+        ];
+
+        if (m.externalFunding > 0 && includesBalance) {
+          datasets.splice(3, 0, {
+            type: 'line',
+            label: `외부자금 차감 전 필요액`,
+            data: grossBeforeExtCum,
+            borderColor: '#94A3B8',
+            backgroundColor: 'transparent',
+            borderWidth: 1.75,
+            borderDash: [5, 4],
+            stepped: 'after',
+            fill: false,
+            pointRadius: 0,
+            order: 3
+          });
+        }
+
+        const isMobile = window.innerWidth <= 640;
+        const ctx = document.getElementById('savings-chart').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  boxWidth: isMobile ? 10 : 12,
+                  padding: isMobile ? 8 : 12,
+                  font: { size: isMobile ? 10 : 11 }
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    if (ctx.parsed.y === null || ctx.parsed.y === undefined) return null;
+                    return `${ctx.dataset.label}: ${formatKoreanReadable(ctx.parsed.y * 10000)}`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { maxTicksLimit: isMobile ? 5 : 8, font: { size: isMobile ? 9 : 10 } }, grid: { display: false } },
+              y: {
+                ticks: {
+                  font: { size: isMobile ? 9 : 10 },
+                  callback: v => (v >= 10000 ? (v / 10000).toFixed(1) + '억' : v.toLocaleString() + '만')
+                },
+                grid: { color: '#F3F4F6' }
+              }
+            }
+          }
+        });
+      }
+
+      function renderSiteMeta() {
+        const title = (state.siteTitle || '').trim() || DEFAULT_SITE_TITLE;
+        const subtitle = (state.siteSubtitle || '').trim();
+        document.getElementById('header-site-title').textContent = title;
+        document.getElementById('header-site-subtitle').textContent = subtitle || DEFAULT_SITE_SUBTITLE;
+        document.title = subtitle ? `${title} | ${subtitle}` : title;
+
+        const headerEl = document.getElementById('main-header');
+        const previewWrap = document.getElementById('header-bg-preview-wrap');
+        const previewImg = document.getElementById('header-bg-preview');
+        const clearBgBtn = document.getElementById('clear-header-bg-btn');
+        const bgImg = (state.headerBgImage || '').trim();
+
+        if (bgImg && bgImg.startsWith('data:image/')) {
+          headerEl.style.backgroundImage = `linear-gradient(135deg, rgba(15, 23, 42, 0.58), rgba(15, 23, 42, 0.52)), url("${bgImg}")`;
+          headerEl.style.backgroundSize = 'cover';
+          headerEl.style.backgroundPosition = 'center';
+          if (previewImg) previewImg.src = bgImg;
+          if (previewWrap) previewWrap.classList.remove('hidden');
+          if (clearBgBtn) clearBgBtn.classList.remove('hidden');
+        } else {
+          headerEl.style.backgroundImage = '';
+          headerEl.style.backgroundSize = '';
+          headerEl.style.backgroundPosition = '';
+          if (previewImg) previewImg.removeAttribute('src');
+          if (previewWrap) previewWrap.classList.add('hidden');
+          if (clearBgBtn) clearBgBtn.classList.add('hidden');
+        }
+
+        const note = (state.familyNote || '').trim();
+        const banner = document.getElementById('family-note-banner');
+        const bannerText = document.getElementById('family-note-banner-text');
+        if (note) {
+          bannerText.textContent = note;
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        const titleInput = document.getElementById('site-title-input');
+        const subInput = document.getElementById('site-subtitle-input');
+        const noteInput = document.getElementById('family-note-input');
+        const defTargetInput = document.getElementById('default-monthly-target-input');
+        const balMonthInput = document.getElementById('balance-month-input');
+
+        if (titleInput && document.activeElement !== titleInput) titleInput.value = state.siteTitle ?? DEFAULT_SITE_TITLE;
+        if (subInput && document.activeElement !== subInput) subInput.value = state.siteSubtitle ?? DEFAULT_SITE_SUBTITLE;
+        if (noteInput && document.activeElement !== noteInput) noteInput.value = state.familyNote ?? '';
+        if (defTargetInput && document.activeElement !== defTargetInput) defTargetInput.value = state.bulkTarget ?? 3000000;
+        if (balMonthInput && document.activeElement !== balMonthInput) balMonthInput.value = state.balanceMonth ?? '2030-09';
+
+        document.querySelectorAll('#display-format-toggle button').forEach(btn => {
+          const active = btn.dataset.fmt === state.displayFormat;
+          btn.className = `min-h-[40px] sm:min-h-0 px-3 py-1.5 sm:py-1 rounded-lg font-semibold transition cursor-pointer ${
+            active ? 'bg-[#005151] text-white' : 'text-stone-600 hover:bg-stone-100'
+          }`;
+        });
+      }
+
+      function renderAll() {
+        renderSiteMeta();
+        const metrics = computeMetrics();
+        renderHeroAndInputs(metrics);
+        renderWaterfallCards(metrics);
+        renderSchedule();
+        renderMonthlySavings();
+        renderChart(metrics);
+      }
+
+      // Event Listeners
+      document.getElementById('site-title-input').addEventListener('input', function (e) {
+        state.siteTitle = e.target.value;
+        renderSiteMeta();
+        saveState();
+      });
+
+      document.getElementById('site-subtitle-input').addEventListener('input', function (e) {
+        state.siteSubtitle = e.target.value;
+        renderSiteMeta();
+        saveState();
+      });
+
+      document.getElementById('family-note-input').addEventListener('input', function (e) {
+        state.familyNote = e.target.value;
+        renderSiteMeta();
+        saveState();
+      });
+
+      function compressHeaderImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('파일을 읽을 수 없습니다.'));
+          reader.onload = ev => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('올바른 이미지 파일이 아닙니다.'));
+            img.onload = () => {
+              const renderScaled = (maxW, quality) => {
+                const scale = img.width > maxW ? maxW / img.width : 1;
+                const w = Math.max(1, Math.round(img.width * scale));
+                const h = Math.max(1, Math.round(img.height * scale));
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                return canvas.toDataURL('image/jpeg', quality);
+              };
+              let dataUrl = renderScaled(1200, 0.7);
+              if (dataUrl.length > 180000) {
+                dataUrl = renderScaled(960, 0.55);
+              }
+              resolve(dataUrl);
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      document.getElementById('header-bg-input').addEventListener('change', async function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const compressed = await compressHeaderImage(file);
+          state.headerBgImage = compressed;
+          renderSiteMeta();
+          saveState();
+          const approxKb = Math.round((compressed.length * 3) / 4 / 1024);
+          showToast(`배경 사진이 최적화(${approxKb}KB)되어 적용되었습니다.`, 'success');
+        } catch (err) {
+          showToast(err.message || '이미지 처리에 실패했습니다.', 'error');
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('clear-header-bg-btn').addEventListener('click', function () {
+        state.headerBgImage = '';
+        renderSiteMeta();
+        saveState();
+        showToast('배경 사진을 지웠습니다.', 'info');
+      });
+
+      document.getElementById('display-format-toggle').addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-fmt]');
+        if (!btn) return;
+        state.displayFormat = btn.dataset.fmt;
+        markUnsaved();
+        renderAll();
+      });
+
+      document.getElementById('default-monthly-target-input').addEventListener('input', function (e) {
+        state.bulkTarget = Math.max(0, Number(e.target.value) || 0);
+        document.getElementById('bulk-target-input').value = state.bulkTarget;
+        saveState();
+      });
+
+      document.getElementById('apply-default-target-modal-btn').addEventListener('click', function () {
+        const val = Math.max(0, Number(document.getElementById('default-monthly-target-input').value) || 0);
+        state.bulkTarget = val;
+        state.months.forEach(m => { m.target = val; });
+        saveState();
+        renderAll();
+        showToast(`전체 월 목표 저축액을 ${formatDisplayMoney(val)}으로 적용했습니다.`, 'success');
+      });
+
+      document.getElementById('balance-month-input').addEventListener('change', function (e) {
+        const ym = e.target.value;
+        if (!ym) return;
+        syncBalanceMonth(ym);
+        saveState();
+        renderAll();
+        showToast(`잔금 예정월이 ${ym.replace('-', '년 ')}월로 변경되었습니다.`, 'info');
+      });
+
+      document.getElementById('realtime-toggle').addEventListener('change', function (e) {
+        syncConfig.realtimeEnabled = e.target.checked;
+        saveSyncConfig(syncConfig);
+        initSupabaseSync(false);
+        showToast(e.target.checked ? '실시간 동기화가 켜졌습니다.' : '실시간 동기화가 꺼졌습니다.', 'info');
+      });
+
+      document.getElementById('current-cash-input').addEventListener('input', function (e) {
+        state.currentCash = Math.max(0, Number(e.target.value) || 0);
+        saveState();
+        const metrics = computeMetrics();
+        renderHeroAndInputs(metrics);
+        renderWaterfallCards(metrics);
+        renderChart(metrics);
+      });
+
+      document.getElementById('option-balance-input').addEventListener('input', function (e) {
+        state.optionBalance = Math.max(0, Number(e.target.value) || 0);
+        saveState();
+        const metrics = computeMetrics();
+        renderHeroAndInputs(metrics);
+        renderWaterfallCards(metrics);
+        renderChart(metrics);
+      });
+
+      document.getElementById('external-funding-input').addEventListener('input', function (e) {
+        state.externalFunding = Math.max(0, Number(e.target.value) || 0);
+        saveState();
+        const metrics = computeMetrics();
+        renderHeroAndInputs(metrics);
+        renderWaterfallCards(metrics);
+        renderChart(metrics);
+      });
+
+      document.querySelectorAll('.cash-delta-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+          const delta = Number(this.dataset.cashDelta);
+          state.currentCash = Math.max(0, (Number(state.currentCash) || 0) + delta);
+          saveState();
+          const metrics = computeMetrics();
+          renderHeroAndInputs(metrics);
+          renderWaterfallCards(metrics);
+          renderChart(metrics);
+        });
+      });
+
+      function handleMilestoneSelect(e) {
+        const target = e.target.closest('[data-focus-id]');
+        if (!target) return;
+        state.selectedMilestoneId = target.dataset.focusId;
+        markUnsaved();
+        const metrics = computeMetrics();
+        renderHeroAndInputs(metrics);
+        renderWaterfallCards(metrics);
+        renderChart(metrics);
+      }
+      document.getElementById('waterfall-cards').addEventListener('click', handleMilestoneSelect);
+      document.getElementById('milestone-focus-pills').addEventListener('click', handleMilestoneSelect);
+
+      document.getElementById('toggle-schedule-btn').addEventListener('click', function () {
+        state.scheduleCollapsed = !state.scheduleCollapsed;
+        markUnsaved();
+        renderSchedule();
+      });
+
+      function handleScheduleClick(e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const item = state.installments.find(i => i.id === id);
+        if (!item) return;
+
+        if (action === 'status') {
+          item.status = item.status === 'paid' ? 'upcoming' : 'paid';
+        } else if (action === 'funding') {
+          item.funding = btn.dataset.val;
+        }
+        markUnsaved();
+        renderAll();
+      }
+      document.getElementById('schedule-table-body').addEventListener('click', handleScheduleClick);
+      document.getElementById('schedule-mobile-list').addEventListener('click', handleScheduleClick);
+
+      document.getElementById('year-tabs').addEventListener('click', function (e) {
+        const btn = e.target.closest('.year-tab');
+        if (!btn) return;
+        state.activeYearFilter = btn.dataset.year;
+        markUnsaved();
+        renderMonthlySavings();
+      });
+
+      document.getElementById('apply-bulk-target-btn').addEventListener('click', function () {
+        const val = Math.max(0, Number(document.getElementById('bulk-target-input').value) || 0);
+        state.bulkTarget = val;
+        state.months.forEach(m => { m.target = val; });
+        saveState();
+        renderAll();
+        showToast(`전체 월 목표 저축액을 ${formatKoreanReadable(val)}으로 적용했습니다.`, 'success');
+      });
+
+      document.getElementById('monthly-savings-body').addEventListener('input', function (e) {
+        const el = e.target;
+        const ym = el.dataset.ym;
+        const field = el.dataset.field;
+        if (!ym || !field) return;
+        const monthObj = state.months.find(m => m.ym === ym);
+        if (!monthObj) return;
+
+        if (field === 'note') {
+          monthObj.note = el.value;
+        } else {
+          monthObj[field] = Math.max(0, Number(el.value) || 0);
+        }
+        saveState();
+        const metrics = computeMetrics();
+        renderHeroAndInputs(metrics);
+        renderWaterfallCards(metrics);
+        renderChart(metrics);
+
+        const tr = el.closest('tr');
+        if (tr) {
+          const badge = tr.querySelector('span.rounded-full');
+          if (badge) {
+            const t = Number(monthObj.target) || 0;
+            const a = Number(monthObj.actual) || 0;
+            const pct = t > 0 ? Math.min(100, Math.round((a / t) * 100)) : (a > 0 ? 100 : 0);
+            badge.textContent = pct + '%';
+            badge.className = 'inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ' +
+              (a === 0 ? 'bg-stone-100 text-stone-500' : a >= t ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700');
+          }
+        }
+        const filtered = state.months.filter(m => {
+          if (state.activeYearFilter === 'all') return true;
+          if (state.activeYearFilter === '2026-2027') return m.ym.startsWith('2026') || m.ym.startsWith('2027');
+          return m.ym.startsWith(state.activeYearFilter);
+        });
+        const tSum = filtered.reduce((acc, m) => acc + (Number(m.target) || 0), 0);
+        const aSum = filtered.reduce((acc, m) => acc + (Number(m.actual) || 0), 0);
+        document.getElementById('filter-target-sum').textContent = formatKoreanReadable(tSum);
+        document.getElementById('filter-actual-sum').textContent = formatKoreanReadable(aSum);
+      });
+
+      document.getElementById('export-json-btn').addEventListener('click', function () {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'markone_59a_9f_savings.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('저축 데이터가 JSON 파일로 저장되었습니다.', 'success');
+      });
+
+      document.getElementById('import-json-input').addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          try {
+            const imported = JSON.parse(evt.target.result);
+            if (!imported || !Array.isArray(imported.installments) || !Array.isArray(imported.months)) {
+              showToast('올바른 트래커 JSON 형식이 아닙니다.', 'error');
+              return;
+            }
+            if (typeof imported.optionBalance !== 'number') imported.optionBalance = 10000000;
+            if (typeof imported.externalFunding !== 'number') imported.externalFunding = 0;
+            if (!imported.selectedMilestoneId) imported.selectedMilestoneId = 'all';
+            if (typeof imported.scheduleCollapsed !== 'boolean') imported.scheduleCollapsed = false;
+            state = imported;
+            saveState();
+            renderAll();
+            showToast('JSON 데이터를 성공적으로 불러왔습니다.', 'success');
+          } catch (err) {
+            showToast('JSON 파일을 읽는 중 오류가 발생했습니다.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      const resetModal = document.getElementById('reset-modal');
+      document.getElementById('open-reset-btn').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+        state = createDefaultState();
+        saveState();
+        renderAll();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        showToast('초기 설정으로 되돌렸습니다.', 'info');
+      });
+
+      const settingsModal = document.getElementById('settings-modal');
+      function openSettingsModal() {
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+      }
+      function closeSettingsModal() {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+      }
+      document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
+      document.getElementById('close-settings-btn').addEventListener('click', closeSettingsModal);
+      settingsModal.addEventListener('click', e => {
+        if (e.target === settingsModal) closeSettingsModal();
+      });
+
+      document.getElementById('sync-now-btn').addEventListener('click', () => {
+        pullStateFromSupabase(true, true);
+      });
+      document.getElementById('modal-sync-now-btn').addEventListener('click', () => {
+        pullStateFromSupabase(true, true);
+      });
+
+      document.getElementById('quick-db-save-btn').addEventListener('click', () => {
+        hasUnsavedChanges = false;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        if (!sbClient) {
+          updateSyncStatusUI('local', nowTimeStr());
+          showToast('현재 상태가 브라우저에 저장되었습니다.', 'success');
+          return;
+        }
+        clearTimeout(syncDebounceTimer);
+        pushStateToSupabase(true);
+      });
+
+      function copyTextWithFeedback(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(successMsg, 'success');
+          }).catch(() => {
+            fallbackCopy(text, successMsg);
+          });
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      document.getElementById('copy-invite-link-btn').addEventListener('click', () => {
+        const url = document.getElementById('sb-url-input').value.trim() || syncConfig.url;
+        const anonKey = document.getElementById('sb-key-input').value.trim() || syncConfig.anonKey;
+        const familyId = document.getElementById('sb-family-input').value.trim() || syncConfig.familyId || 'yeonjun-home';
+        if (!url || !anonKey) {
+          showToast('먼저 Supabase Project URL과 Anon Key를 입력해주세요.', 'error');
+          return;
+        }
+        const payload = JSON.stringify({ u: url, k: anonKey, f: familyId });
+        const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(payload))));
+        const baseUrl = window.location.href.split('#')[0].split('?')[0];
+        const inviteUrl = `${baseUrl}#sb_invite=${encoded}`;
+        copyTextWithFeedback(inviteUrl, '가족 초대 링크가 복사되었습니다! 가족에게 공유하세요.');
+      });
+
+      document.getElementById('save-sync-config-btn').addEventListener('click', () => {
+        const url = document.getElementById('sb-url-input').value.trim();
+        const anonKey = document.getElementById('sb-key-input').value.trim();
+        const familyId = document.getElementById('sb-family-input').value.trim() || 'yeonjun-home';
+        if (!url || !anonKey) {
+          showToast('Supabase Project URL과 Anon Key를 모두 입력해주세요.', 'error');
+          return;
+        }
+        syncConfig = { url, anonKey, familyId };
+        saveSyncConfig(syncConfig);
+        initSupabaseSync(true);
+      });
+
+      document.getElementById('disconnect-sync-btn').addEventListener('click', () => {
+        syncConfig = { url: '', anonKey: '', familyId: 'yeonjun-home', disconnected: true };
+        saveSyncConfig(syncConfig);
+        initSupabaseSync(false);
+        showToast('클라우드 동기화를 해제하고 로컬 전용 모드로 전환했습니다.', 'info');
+      });
+
+      document.getElementById('copy-sql-btn').addEventListener('click', () => {
+        const sql = document.getElementById('sb-sql-snippet').textContent;
+        copyTextWithFeedback(sql, 'SQL 설정 스크립트가 복사되었습니다.');
+      });
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg || '복사되었습니다.', 'success');
+        } catch (e) {
+          showToast('복사에 실패했습니다. 직접 선택해 복사해주세요.', 'error');
+        }
+        ta.remove();
+      }
+
+      function checkInviteParamsOnLoad() {
+        let importedInvite = null;
+        try {
+          const hash = window.location.hash || '';
+          if (hash.includes('sb_invite=')) {
+            const rawToken = hash.split('sb_invite=')[1].split('&')[0];
+            const decoded = decodeURIComponent(escape(atob(decodeURIComponent(rawToken))));
+            const parsed = JSON.parse(decoded);
+            if (parsed && parsed.u && parsed.k) {
+              importedInvite = {
+                url: String(parsed.u).trim(),
+                anonKey: String(parsed.k).trim(),
+                familyId: String(parsed.f || 'yeonjun-home').trim() || 'yeonjun-home'
+              };
+            }
+          } else if (window.location.search) {
+            const params = new URLSearchParams(window.location.search);
+            const u = params.get('sb_url');
+            const k = params.get('sb_key');
+            const f = params.get('sb_family');
+            if (u && k) {
+              importedInvite = {
+                url: u.trim(),
+                anonKey: k.trim(),
+                familyId: (f || 'yeonjun-home').trim() || 'yeonjun-home'
+              };
+            }
+          }
+          if (importedInvite) {
+            syncConfig = importedInvite;
+            saveSyncConfig(syncConfig);
+            try {
+              window.history.replaceState(null, '', window.location.pathname);
+            } catch (e) {}
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      const joinedViaInvite = checkInviteParamsOnLoad();
+      renderAll();
+      initSupabaseSync(joinedViaInvite);
+      if (joinedViaInvite) {
+        showToast('가족 초대 링크로 클라우드 동기화가 자동 연결되었습니다.', 'success');
+      }
+    })();
+  </script>
+</body>
+</html>
